@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Happy Birthday ARM</title>
+<style>
+  :root { color-scheme: dark; font-family: "Courier New", monospace; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #252622; height: 100%; }
+  canvas { display: block; }
+  body::after {
+    position: fixed; inset: 0; z-index: 4; content: ""; pointer-events: none;
+    background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(20, 18, 12, .055) 4px),
+      radial-gradient(ellipse at center, transparent 42%, rgba(12, 12, 8, .38) 100%);
+  }
+  #hud {
+    position: fixed; top: 24px; left: 26px; z-index: 10; pointer-events: none;
+    min-width: 230px; padding: 13px 17px 14px;
+    border-left: 2px solid rgba(206, 194, 131, .75);
+    background: linear-gradient(90deg, rgba(20, 20, 14, .74), rgba(20, 20, 14, .15));
+    color: #ddd4a3; text-shadow: 0 1px 9px rgba(0, 0, 0, .75);
+  }
+  #hud::before { content: "ARCHIVO DE CAMPO   /   00"; display: block; margin-bottom: 7px; color: #a9a27b; font-size: 9px; letter-spacing: 2.4px; }
+  #room-name { font-size: 12px; letter-spacing: 2px; }
+  #crosshair {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 3px; height: 3px; border-radius: 50%; background: rgba(238, 225, 163, .8);
+    box-shadow: 0 0 8px rgba(238, 225, 163, .45); pointer-events: none; z-index: 5;
+  }
+  #fireworks-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 31;
+  }
+  #hint, #birthday-card-hint {
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 10; pointer-events: none;
+    color: #e0d9b2; text-align: center; text-shadow: 0 2px 8px #000;
+    transition: opacity .3s, transform .3s;
+  }
+  #hint { bottom: 28px; font-size: 11px; letter-spacing: 2px; }
+  #hint::before { content: "W A S D  ·  MOVER     RATÓN  ·  MIRAR"; display: block; margin-bottom: 10px; color: #aaa47f; font-size: 9px; letter-spacing: 1.8px; }
+  #hint.hidden, #birthday-card-hint.hidden { opacity: 0; transform: translate(-50%, 8px); }
+  #birthday-card-hint {
+    bottom: 26px; padding: 11px 17px; border: 1px solid rgba(218, 207, 151, .35);
+    background: rgba(25, 24, 17, .78); font-size: 11px; letter-spacing: 1.7px;
+    backdrop-filter: blur(5px);
+  }
+  #birthday-card-modal[hidden] { display: none; }
+  #birthday-card-modal {
+    position: fixed; inset: 0; display: grid; place-items: center; padding: 24px;
+    background: rgba(8, 15, 11, .84); z-index: 30; backdrop-filter: blur(7px);
+  }
+  .birthday-letter {
+    position: relative; width: min(680px, 100%); padding: clamp(18px, 3.8vh, 38px) clamp(20px, 5vw, 48px);
+    border: 1px solid #66806b; background: linear-gradient(145deg, #e1eadc, #cbd9c7);
+    color: #26352b; text-align: center; box-shadow: 0 24px 90px rgba(0, 0, 0, .65);
+  }
+  .birthday-letter::before { position: absolute; inset: 10px; border: 1px solid rgba(71, 103, 76, .38); content: ""; pointer-events: none; }
+  .birthday-letter .eyebrow { margin: 0 0 8px; color: #526d57; font: clamp(9px, 1.4vh, 12px) monospace; letter-spacing: 3px; text-transform: uppercase; }
+  .birthday-letter h1 { margin: 0 0 10px; color: #294a35; font: 500 clamp(26px, 5vh, 44px)/1.05 Georgia, serif; }
+  .birthday-letter p { position: relative; margin: 6px auto; max-width: 470px; font: clamp(13px, 2.15vh, 16px)/1.42 Georgia, serif; }
+  .birthday-letter .signature { margin-top: 12px; color: #526d57; font-style: italic; }
+  #birthday-card-close {
+    position: relative; margin-top: 12px; padding: 9px 18px; border: 1px solid #294a35;
+    background: #294a35; color: #eef4e9; font: 12px monospace; letter-spacing: 1px; cursor: pointer;
+  }
+  #birthday-card-close:hover { background: #1d3827; }
+  #loading {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: #17170f; color: #d5ca91; font-family: monospace; letter-spacing: 4px;
+    z-index: 20; transition: opacity .6s;
+  }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+  @media (max-width: 600px) {
+    #hud { top: 14px; left: 14px; padding: 10px 12px; }
+    #hint { bottom: 18px; width: calc(100% - 24px); font-size: 10px; }
+    #birthday-card-hint { bottom: 18px; width: max-content; max-width: calc(100% - 24px); font-size: 10px; }
+    #birthday-card-modal { padding: 12px; }
+    .birthday-letter { padding: 18px; }
+    .birthday-letter h1 { font-size: clamp(24px, 4.6vh, 32px); }
+    .birthday-letter p { font-size: clamp(12px, 2vh, 14px); }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="fireworks-canvas" aria-hidden="true"></canvas>
+<div id="hud"><span id="room-name">LEVEL 0 — HABITACIÓN 01</span></div>
+<div id="crosshair"></div>
+<div id="hint">HAZ CLIC PARA MIRAR ALREDEDOR</div>
+<div id="birthday-card-hint" class="hidden">PRESIONA E PARA ABRIR LA CARTA</div>
+<section id="birthday-card-modal" role="dialog" aria-modal="true" aria-labelledby="birthday-card-title" hidden>
+  <article class="birthday-letter">
+    <p class="eyebrow">Una carta para Arm</p>
+    <h1 id="birthday-card-title">Feliz cumpleaños, Arm.</h1>
+    <p>Amigo, me alegra mucho haberte conocido y haber tenido la oportunidad de compartir momentos contigo. Espero seguir formando parte de tu vida y que todavía nos queden muchas experiencias, historias y recuerdos por crear.</p>
+    <p>Gracias por hacer más ligeros los caminos de quienes tenemos la dicha de compartir contigo. Ojalá este nuevo año de vida te devuelva, multiplicada, toda la energía que transmites a quienes te rodean.</p>
+    <p>Y cuando el camino parezca infinito o los días se vuelvan difíciles, recuerda que no tienes que recorrerlo todo solo: siempre habrá alguien dispuesto a caminar a tu lado.</p>
+    <p class="signature">Con todo mi cariño, te deseo un muy feliz cumpleaños.</p>
+    <button id="birthday-card-close" type="button">CERRAR CARTA</button>
+  </article>
+</section>
+<div id="loading">CARGANDO...</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
