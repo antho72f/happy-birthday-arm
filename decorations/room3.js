@@ -312,22 +312,37 @@ function addParrotPictures(scene, room) {
             z: room.z - 4.5,
             rotation: -Math.PI / 2,
             title: "",
-            body: "#448855",
-            wing: "#286340",
-            head: "#ebc94c",
-            face: "#f3d96e",
-            beak: "#c84235",
+            body: "#4b9650",
+            wing: "#2f7040",
+            head: "#d74735",
+            face: "#d74735",
+            beak: "#e6c77e",
+            collar: "#e6c943",
         },
         {
             x: room.x + 9.73,
             z: room.z + 4.5,
             rotation: -Math.PI / 2,
             title: "",
-            body: "#3e8050",
-            wing: "#245a3a",
-            head: "#f0ce52",
-            face: "#f4df7b",
-            beak: "#d34a37",
+            body: "#858b89",
+            wing: "#626d70",
+            head: "#f0d34f",
+            face: "#f3d85b",
+            beak: "#c59b67",
+            crest: "#f0d34f",
+            cheeks: "#e66a45",
+        },
+        {
+            x: room.x - 9.73,
+            z: room.z + 4.5,
+            rotation: Math.PI / 2,
+            title: "",
+            body: "#4b9849",
+            wing: "#347343",
+            head: "#55a34e",
+            face: "#63aa53",
+            beak: "#d5ad58",
+            wingAccent: "#dfd04c",
         },
     ];
 
@@ -421,7 +436,14 @@ function createParrotPortrait(portrait) {
     ctx.fill();
     for (let row = 0; row < 4; row++) {
         for (let feather = 0; feather < 3; feather++) {
-            ctx.fillStyle = row % 2 ? portrait.body : "#d8c46b";
+            ctx.fillStyle =
+                portrait.wingAccent
+                    ? row === 1 && feather === 1
+                        ? portrait.wingAccent
+                        : portrait.body
+                    : row % 2
+                      ? portrait.body
+                      : "#d8c46b";
             ctx.beginPath();
             ctx.ellipse(
                 165 + feather * 19,
@@ -446,14 +468,39 @@ function createParrotPortrait(portrait) {
     ctx.closePath();
     ctx.fill();
 
+    if (portrait.collar) {
+        ctx.fillStyle = portrait.collar;
+        ctx.beginPath();
+        ctx.ellipse(226, 218, 43, 18, -0.12, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
     ctx.fillStyle = portrait.head;
     ctx.beginPath();
     ctx.ellipse(244, 154, 66, 66, 0.05, 0, Math.PI * 2);
     ctx.fill();
+    if (portrait.crest) {
+        ctx.fillStyle = portrait.crest;
+        for (let feather = -1; feather <= 1; feather++) {
+            ctx.save();
+            ctx.translate(244 + feather * 15, 98);
+            ctx.rotate(feather * 0.16);
+            ctx.beginPath();
+            ctx.ellipse(0, -16, 7, 24, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
     ctx.fillStyle = portrait.face;
     ctx.beginPath();
     ctx.ellipse(268, 166, 35, 40, 0.25, 0, Math.PI * 2);
     ctx.fill();
+    if (portrait.cheeks) {
+        ctx.fillStyle = portrait.cheeks;
+        ctx.beginPath();
+        ctx.arc(242, 179, 14, 0, Math.PI * 2);
+        ctx.fill();
+    }
 
     ctx.fillStyle = portrait.beak;
     ctx.beginPath();
